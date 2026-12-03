@@ -1,0 +1,137 @@
+{
+ "evidence": {
+  "config_sha256": "06c33ba1e49aafdf8cd56813a9b1ac3c193bba6dc7d026f9adc9e6a12b142214",
+  "inputs": {
+   "description": "Two-leg Mastermind against Jev with a server-authoritative backend, replay verification and deduction analytics.",
+   "icon_sha256": "57b306f48b827aed0559e2c6005e02885c7cb0d68b747c531f7f56a88f82af69",
+   "language": "JavaScript",
+   "license": "MIT",
+   "override_sha256": null,
+   "owner": "jevplay-games",
+   "repo": "jev-mastermind",
+   "topics": [
+    "browser-game",
+    "cloudflare-workers",
+    "javascript",
+    "jev",
+    "mastermind",
+    "typesafe"
+   ],
+   "type": "game",
+   "visibility": "public"
+  },
+  "missing": [
+   "generation:docs/images/banner.png",
+   "generation:docs/images/card.svg",
+   "staged:docs/images/banner.png",
+   "staged:docs/images/card.svg"
+  ],
+  "outputs": {
+   "README.md": {
+    "sha256": "4a9fdde0e84e4f1662ba589c2cbf18f3227ca0b03689944a2b6b5568fd40ad4e"
+   },
+   "assets/banner.png": {
+    "sha256": "c9de36ce104d3c8437f821ecd76ef3b38e19257b04c24a096d5074e8621272aa"
+   },
+   "docs/images/banner.png": {
+    "sha256": "2a61c3410ff7198d88a04b5893252700fca2c0944181524a2c887b0674fd7b75"
+   },
+   "docs/images/card.svg": {
+    "sha256": "328fc2b1a1e7ed827285033604d9661ba56c131b93674fb679708bc7c6b48199"
+   }
+  },
+  "pending_jobs": false,
+  "scope": "recorded-outputs",
+  "version": 1
+ },
+ "outputs": {
+  "banner.png": {
+   "bytes": 41369,
+   "chips": [
+    {
+     "box": [
+      520,
+      257.9,
+      99.5,
+      38
+     ],
+     "kind": "key",
+     "source": "cli",
+     "text": "Node.js"
+    },
+    {
+     "box": [
+      631.5,
+      257.9,
+      80.1,
+      38
+     ],
+     "kind": "attr",
+     "source": "cli",
+     "text": "Tests"
+    },
+    {
+     "box": [
+      723.6,
+      257.9,
+      147.3,
+      38
+     ],
+     "kind": "attr",
+     "source": "cli",
+     "text": "CI workflows"
+    }
+   ],
+   "fingerprint": "5fbc118ac2e252304f9f2981d6aa8626c2b19f78c2a01310814e8b9a1fbdb7de",
+   "icon_source": "family-wordmark",
+   "px": [
+    1280,
+    360
+   ],
+   "repository_id": 1380948319,
+   "scale": 1,
+   "sha256": "2a61c3410ff7198d88a04b5893252700fca2c0944181524a2c887b0674fd7b75",
+   "staged_description": {
+    "live_description_sha256": "277535cfcfe8413940ccf94a7d00af95dbfc5ecc495049822465f8b788ac1241",
+    "sha256": "1c711771ed49ceb66b92c19535b6c30a5aa185aa4b245f5445983fcb4e6bf3bf",
+    "text": "Typecrack: play a browser deduction game against Jev at jevplay.games."
+   }
+  },
+  "card.svg": {
+   "bytes": 15070,
+   "fingerprint": "14fb03dfb8a791ae676eb59ebbb4e8dd998e79cd1bb2a989efe0369cfdeca282",
+   "repository_id": 1380948319,
+   "sha256": "328fc2b1a1e7ed827285033604d9661ba56c131b93674fb679708bc7c6b48199",
+   "staged_description": {
+    "live_description_sha256": "277535cfcfe8413940ccf94a7d00af95dbfc5ecc495049822465f8b788ac1241",
+    "sha256": "1c711771ed49ceb66b92c19535b6c30a5aa185aa4b245f5445983fcb4e6bf3bf",
+    "text": "Typecrack: play a browser deduction game against Jev at jevplay.games."
+   }
+  }
+ },
+ "provenance": {
+  "fingerprint": "9470a41b15606a23df7aeb9efabc2503c914faea858a5c5be4542cd4388075c2",
+  "first_run_at": "2026-12-03T01:59:41Z",
+  "last_changed_at": "2026-12-03T02:01:21Z",
+  "last_run_at": "2026-12-03T02:01:21Z",
+  "publisher": "CompleteTech LLC",
+  "run_count": 2,
+  "skill": "github-showcase-skill",
+  "skill_url": "https://github.com/CompleteTech-Skills/github-showcase-skill",
+  "skill_version": "1.0.0",
+  "standard": "ct-std-v1",
+  "surfaces": [
+   "README.md",
+   "assets/banner.png",
+   "docs/images/banner.png",
+   "docs/images/card.svg"
+  ],
+  "target": {
+   "id": "jevplay-games/jev-mastermind",
+   "kind": "repo"
+  }
+ },
+ "schema": 1,
+ "skill_version": "1.0.0",
+ "standard": "ct-std-v1"
+}
