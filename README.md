@@ -18,7 +18,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-F386A1?style=flat-square&labelColor=1E1E1E)](LICENSE)
 [![Node 22.16+](https://img.shields.io/badge/node-%E2%89%A522.16-E551BA?style=flat-square&labelColor=1E1E1E)](package.json)
-[![Runtime dependencies: 0](https://img.shields.io/badge/runtime%20deps-0-F386A1?style=flat-square&labelColor=1E1E1E)](package.json)
+[![Runtime dependencies: 0](https://img.shields.io/badge/runtime%20deps-0-DEDEDE?style=flat-square&labelColor=1E1E1E)](package.json)
 [![Play](https://img.shields.io/badge/play-typecrack.jevplay.games-F386A1?style=flat-square&labelColor=1E1E1E)](https://typecrack.jevplay.games)
 
 [Quick start](#quick-start) · [How it works](#how-it-works) · [What is included](#what-is-included) · [Verification](#verification-commands) · [Layout](#repository-layout) · [Contributing](#contributing)
