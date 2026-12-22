@@ -128,25 +128,37 @@ async function bootstrap(){
     const ticket=sessionStorage.getItem('mm:launch');
     if(ticket&&view.session.user){try{const result=await api('/context/redeem',{method:'POST',body:{ticket}});view.session.context=result.context;notice('Discord channel and server context verified.');sessionStorage.removeItem('mm:launch');}catch(e){sessionStorage.removeItem('mm:launch');errorNotice(e);}}
     else notice(ticket?'Sign in with the Discord account that launched this game to verify channel context.':view.session.mode+'. '+(view.session.capabilities.discord?'':'Discord sign-in is not configured on this server.'));
-    const currentId=storage.get('currentMatchId'),resume=view.session.activeMatches[0]?.id||currentId;
-    if(resume)try{await loadMatch(resume);}catch{storage.set('currentMatchId',null);}
+    const active=view.session.activeMatches[0]?.id,resume=active||storage.get('currentMatchId');
+    if(resume)try{await loadMatch(resume);}catch(e){
+      // Starting anything here would open a second match beside one that still exists.
+      if(active&&e.status!==404){notice('Your match in progress could not be loaded. Reload to resume it.',true);render();return;}
+      storage.set('currentMatchId',null);
+    }
     render();
   }catch(error){notice('The server is unavailable. Browser practice works locally and never submits official scores.',true);render();}
   await autoStart();
 }
 /* Auto-start: the board is playable as soon as the page is, with no click.
-   It returns early once any match is loaded, because bootstrap() has just
-   rejoined an active match (or the last stored one) -- so a reload resumes
-   rather than opening a second match beside it.
+   A match in progress, which bootstrap() has just rejoined, is resumed instead,
+   including an opponent leg that was still advancing automatically. A stored match
+   that has finished or expired does not hold the board: a new one starts, and the
+   old one stays in My record.
    The human's own code is required to start; view.secret is always a complete
    code (stored, or the [0,0,2,5] default), and the player can still change it
-   and start again. Ranked follows the checkbox's own gate (signed in AND ranked
-   capability). With no session at all this starts browser practice, which
-   labels its opponent "not Jev". */
+   and start again. It never ticks Ranked: an unfinished ranked match expires into
+   a loss, so ranked play starts only from the player's own Start click.
+   Browser practice, which labels its opponent "not Jev", is the fallback when
+   there is no session or the server refuses to open a match. A failure that may
+   have created one (no answer, or a 5xx) is left for the player to check. */
 async function autoStart(){
-  if(view.busy||view.match)return;
-  if(!$('ranked').disabled)$('ranked').checked=true;
-  await startMatch(!view.session);
+  if(view.busy)return;
+  if(view.match&&!isTerminal(view.match)){if($('autoJev').checked)await driveOpponent();return;}
+  view.match=null;
+  if(!view.session)return startMatch(true);
+  const failure=await startMatch(false);
+  if(!failure)return;
+  if(!(failure.status<500)){notice('The match may have started, but the server did not confirm it. Reload to check.',true);return;}
+  await startMatch(true);notice('The server could not start a match. '+$('notice').textContent+' Reload to try again.');
 }
 async function startMatch(browserOnly=false){
   view.busy=true;render();
@@ -163,7 +175,7 @@ async function startMatch(browserOnly=false){
       storage.set('currentMatchId',view.match.matchId);notice(view.match.opponent+'. Codes are locked.');
     }
     view.editor='guess';
-  }catch(error){errorNotice(error);}finally{view.busy=false;render();}
+  }catch(error){errorNotice(error);return error;}finally{view.busy=false;render();}
 }
 function setPracticeView(){
   const p=view.practice;view.match={...structuredClone(p.state),yourCode:[...p.secrets.targetForJev],opponent:'Local deterministic opponent — not Jev',ranked:false,eligible:false,verified:false,evidence:p.audit.at(-1),decisions:p.audit,timings:p.timings,

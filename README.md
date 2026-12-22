@@ -37,7 +37,7 @@ The default opponent is a local solver and is never presented as Jev: its board 
 
 Choose a four-symbol code, then break the server's independently generated code. Jev subsequently breaks yours. Feedback is **exact / near**: a correct symbol in its correct position versus a correct symbol in a different position, without double-counting repeats. Lower codebreaking cost wins; an unsolved leg costs 11. Equal costs draw. No time bonuses or arbitrary points.
 
-Click slots and palette buttons, or use A–F, arrow keys, Backspace and Enter. A repeated submitted guess consumes an attempt; an HTTP retry does not. Full human move analysis unlocks only after the match finishes. Browser practice also works when an already loaded page cannot reach the API; it stores no official scores and does not claim to be Jev.
+Click slots and palette buttons, or use A–F, arrow keys, Backspace and Enter. A repeated submitted guess consumes an attempt; an HTTP retry does not. Full human move analysis unlocks only after the match finishes. Opening the page resumes a match in progress or starts a new unranked one; ranked play starts only from the **Start** button. Browser practice starts when an already loaded page cannot reach the API or the server refuses a new match; it stores no official scores and does not claim to be Jev.
 
 ## How it works
 
