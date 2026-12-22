@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Shared `brand.css` and `brand.js` now match the hub's current files. The menu sheet takes focus when it opens and returns it to the menu button without moving the page, keyboard focus stays clear of the sticky header, the status chip wraps instead of clipping below 600px, and `jevplay.games` in the header links to the hub outside a Discord frame. The game's own `html{scroll-padding-top}` is gone, because it made the page jump when focus landed in the header.
+
 Matches stored before the rename (`game:"mastermind"`) can finish again. The end-of-match check compared each stored match with one rebuilt from its replay, which is always `typecrack`. Every final opponent move, resignation and expiry of such a match therefore failed with HTTP 500 and left it stuck as active. The check now accepts the stored legacy id. `tests/fixtures/legacy-mastermind-matches.json` holds real in-progress rows written by the pre-rename server, and tests finish, resign and expire them. The Node server (`server/dev.mjs`) now serves `LEGACY_ORIGINS` hosts like the Worker, with the same D9 parsing.
 
 Display fixes:
