@@ -338,15 +338,18 @@ async function loadRecord(append=false){
     {label:'Ranked',render:r=>r.eligible&&r.verified_at?'Yes':'No'},{label:'Open',render:r=>{const b=node('button',{},'Review');b.addEventListener('click',async()=>{try{await loadMatch(r.id);showPage(isTerminal(view.match)?'analysis':'play');}catch(e){errorNotice(e);}});return b;}}],view.recordRows);
   $('moreHistory').classList.toggle('hidden',!data.nextCursor);
 }
+let leaderTicket=0;
 async function loadLeaders(){
+  // Rows from one scope never stay on screen under another, and a late answer is dropped.
+  const mine=++leaderTicket;$('leaderTable').replaceChildren();$('communityStats').replaceChildren();$('leaderConfig').textContent=$('communityCoverage').textContent='';
   const q=new URLSearchParams({scope:$('leaderScope').value,difficulty:$('leaderDifficulty').value});
   try{
-    const data=await api('/leaderboards?'+q);$('leaderConfig').textContent=`${data.scope.toUpperCase()} · ${data.configId} · top ${data.limit}; provisional below ${data.minimumEstablishedGames} games`;
+    const data=await api('/leaderboards?'+q);if(mine!==leaderTicket)return;$('leaderConfig').textContent=`${data.scope.toUpperCase()} · ${data.configId} · top ${data.limit}; provisional below ${data.minimumEstablishedGames} games`;
     table('leaderTable',[{label:'Rank',render:r=>r.established?r.rank:'Provisional'},{label:'Player',key:'display_name'},{label:'Match points',render:r=>pct(r.match_points_percentage)},
       {label:'W / L / D',render:r=>`${r.wins} / ${r.losses} / ${r.draws}`},{label:'Games',key:'games'},{label:'Forfeits',key:'forfeits'},{label:'Avg guess cost',render:r=>fmt(r.average_penalized_guesses)}],data.rows,'No eligible results for this scope and configuration.');
-    const c=await api('/analytics/overview?'+q);table('communityStats',[{label:'Guess cost',key:'guesses'},{label:'Human games',key:'human'},{label:'Opponent games',key:'jev'}],c.histogram);
+    const c=await api('/analytics/overview?'+q);if(mine!==leaderTicket)return;table('communityStats',[{label:'Guess cost',key:'guesses'},{label:'Human games',key:'human'},{label:'Opponent games',key:'jev'}],c.histogram);
     $('communityCoverage').textContent=`${c.distributionCoverage.definition}; ${fmt(c.distributionCoverage.matches,0)} results in the distribution. ${c.notes}`;
-  }catch(e){$('leaderTable').replaceChildren(node('p',{class:'muted'},e.message));$('communityStats').replaceChildren();$('communityCoverage').textContent='';throw e;}
+  }catch(e){if(mine!==leaderTicket)return;$('leaderTable').replaceChildren(node('p',{class:'muted'},e.message));$('communityStats').replaceChildren();$('communityCoverage').textContent='';throw e;}
 }
 async function loadBenchmarks(){
   try{const response=await fetch('/benchmark-summary.json',{cache:'no-store'});if(!response.ok)throw new Error('No packaged benchmark summary is available. Run npm run bench:exhaustive.');const data=await response.json();
@@ -391,6 +394,7 @@ $('importReplay').addEventListener('change',async event=>{
   }catch(e){$('replayVerification').textContent='Verification failed: '+e.message;}
 });
 $('refreshRecord').addEventListener('click',()=>loadRecord().catch(errorNotice));$('moreHistory').addEventListener('click',()=>loadRecord(true).catch(errorNotice));
+for(const id of ['leaderScope','leaderDifficulty'])$(id).addEventListener('change',()=>loadLeaders().catch(errorNotice));
 $('refreshLeaders').addEventListener('click',()=>loadLeaders().catch(errorNotice));
 $('exportRecord').addEventListener('click',async()=>{
   try{let data=await api('/analytics/me'),rows=[...data.recent],cursor=data.nextCursor;while(cursor){const page=await api('/analytics/me?before='+encodeURIComponent(cursor));rows.push(...page.recent);cursor=page.nextCursor;}

@@ -49,11 +49,13 @@ export function mountReports(o){
   fields.scope.value='me';for(const f of w.filters)fields[f.key].value='all';
   function syncFilters(){for(const node of ownOnly)node.hidden=!own();}
   const query=()=>{const q=new URLSearchParams(state.filter);if(state.before)q.set('before',state.before);return q.toString();};
+  // Rows from one scope or filter must never stay on screen, or in a hidden section, under another one.
+  const wipe=()=>{state.data=state.key=null;for(const name of REPORT_SECTIONS)o.panel(name).replaceChildren();};
   async function refresh(force=false){
     const key=query(),mine=++ticket;if(!force&&state.key===key&&state.data){render();return;}
-    say('Loading report…');o.panel(state.section).setAttribute('aria-busy','true');
+    wipe();say('Loading report…');o.panel(state.section).setAttribute('aria-busy','true');
     try{const data=await o.get(`/reports?${key}`);if(mine!==ticket)return;state.data=data;state.key=key;render();}
-    catch(error){if(mine!==ticket)return;state.data=null;state.key=null;say(error.message,true);o.panel(state.section).replaceChildren(h('div',{class:'rp-empty'},h('p',{},error.message),own()?null:h('button',{type:'button',onclick:()=>{fields.scope.value='me';changed('scope')();}},'Show my record')));}
+    catch(error){if(mine!==ticket)return;wipe();say(error.message,true);o.panel(state.section).replaceChildren(h('div',{class:'rp-empty'},h('p',{},error.message),own()?null:h('button',{type:'button',onclick:()=>{fields.scope.value='me';changed('scope')();}},'Show my record')));}
     finally{o.panel(state.section).removeAttribute('aria-busy');}
   }
   const coverage=d=>`${own()?'Your own stored matches':'Verified ranked results'}: ${num(d.coverage.selected,0)} selected from ${num(d.coverage.scanned,0)} read, ${num(d.coverage.stored,0)} stored.${d.coverage.partial?` Only ${num(d.coverage.limit,0)} at a time are read, so this is a part of the history.`:''} As of ${clock(d.asOf)}.`;
@@ -85,8 +87,8 @@ export function mountReports(o){
         pager('page',rows.length),older(d),h('p',{},h('button',{type:'button',class:'quiet',onclick:()=>o.save(`${w.slug}-matches.csv`,o.csv(rows.map(({jev,errors,...m})=>({...m,jevDecisions:jev.jev,forced:jev.forced,fallback:jev.fallback,requests:jev.attempts,failedRequests:jev.failed,meanConfidence:jev.confidence?.mean??null,meanLatencyMs:jev.latency?.mean??null}))),'text/csv;charset=utf-8')},'Download these matches (CSV)'))]];
     },
     log(d){
-      if(!d.decisions)return [h('h2',{},'Jev log'),d.tables.filter(t=>t.group==='decisions').map(block),ownOnlyNote()];
       if(state.log)return logView();
+      if(!d.decisions)return [h('h2',{},'Jev log'),d.tables.filter(t=>t.group==='decisions').map(block),ownOnlyNote()];
       const choose=(key,label,options)=>{const s=h('select',{onchange:()=>{state[key]=s.value;state.logPage=0;render(false);}},options.map(([v,t])=>h('option',{value:v},t)));s.value=state[key];return h('label',{class:'rp-field'},label,s);};
       const list=d.decisions.filter(x=>(state.source==='all'||x.source===state.source)&&(state.quality==='all'||(state.quality==='below'?x.best===false:state.quality==='best'?x.best===true:state.quality==='errors'?x.errors.length>0:x.best===null)));
       if(state.quality==='below')list.sort((a,b)=>(b.regret??-1)-(a.regret??-1));
@@ -109,7 +111,7 @@ export function mountReports(o){
   }
   function logView(){
     const {match,turns,moves}=state.log,i=turns.findIndex(t=>t.turn===state.turn),t=turns[i],go=n=>()=>{state.turn=turns[n].turn;render(false);o.panel('log').querySelector('.rp-turn h3')?.focus();};
-    return [h('h2',{tabindex:'-1'},`Match from ${clock(match.createdAt)}`),h('div',{class:'rp-row'},h('button',{type:'button',onclick:()=>{state.log=null;render();}},'Back to all turns'),state.log.replay?h('button',{type:'button',class:'quiet',onclick:()=>o.replay(match.id).catch(e=>say(e.message,true))},'Download replay (JSON)'):null),
+    return [h('h2',{tabindex:'-1'},`Match from ${clock(match.createdAt)}`),h('div',{class:'rp-row'},h('button',{type:'button',onclick:()=>{state.log=null;refresh();}},'Back to all turns'),state.log.replay?h('button',{type:'button',class:'quiet',onclick:()=>o.replay(match.id).catch(e=>say(e.message,true))},'Download replay (JSON)'):null),
       facts([['Result',{win:'You won',loss:'You lost',draw:'Draw'}[match.result]??'In progress'],['Ending',match.status==='active'?'In progress':w.reasons[match.reason]??match.reason],['Difficulty',w.difficulties[match.difficulty]??match.difficulty],['Opponent',w.sources[match.source]??match.source],['Duration',match.status==='active'?'In progress':match.durationMs,match.status==='active'?'text':'dur']]),
       h('details',{open:true},h('summary',{},'Moves in order'),grid('Moves in order',[{label:'Turn'},{label:'Who'},{label:'Move'},{label:'Answer'},{label:'Options before',format:'int'},{label:'Options after',format:'int'}],moves.map(m=>{const target=turns.findIndex(x=>x.turn===m.turn&&m.actor==='jev');return [target<0?String(m.turn):h('button',{type:'button',class:'rp-link','aria-current':m.turn===state.turn?'true':null,'aria-label':`Inspect turn ${m.turn}`,onclick:go(target)},String(m.turn)),{human:'You',jev:'Opponent'}[m.actor]??'System',m.label,m.result,m.before,m.after];}),'No moves were played.')),
       t?turnView(t,h('div',{class:'rp-row'},h('button',{type:'button',disabled:i===0,onclick:go(i-1)},'Previous opponent turn'),h('span',{},`${i+1} of ${turns.length}`),h('button',{type:'button',disabled:i===turns.length-1,onclick:go(i+1)},'Next opponent turn'))):h('p',{class:'muted'},'The opponent made no moves in this match.')];
@@ -143,5 +145,5 @@ export function mountReports(o){
     if(free)move.removeAttribute('required');box.append(form,out);return box;
   }
   syncFilters();
-  return {open(section,keepLog=false){state.section=section;if(section==='log'&&!keepLog)state.log=null;if(keepLog&&state.data)render(false);else return refresh();},reload(){return refresh(true);},state};
+  return {open(section,keepLog=false){state.section=section;if(section==='log'&&!keepLog)state.log=null;if(keepLog)render(false);else return refresh();},reload(){return refresh(true);},state};
 }

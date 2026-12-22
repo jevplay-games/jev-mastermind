@@ -3,8 +3,8 @@
   "javascript": [
     {
       "path": "public/game.js",
-      "bytes": 41768,
-      "gzipBytes": 13557
+      "bytes": 42261,
+      "gzipBytes": 13680
     },
     {
       "path": "public/labels.js",
@@ -38,8 +38,8 @@
     },
     {
       "path": "public/reports.js",
-      "bytes": 25254,
-      "gzipBytes": 8944
+      "bytes": 25444,
+      "gzipBytes": 9019
     },
     {
       "path": "public/report-setup.js",
@@ -69,6 +69,6 @@
       "gzipBytes": 1227
     }
   ],
-  "javascriptGzipTotal": 43238,
+  "javascriptGzipTotal": 43436,
   "cssGzipTotal": 8818
 }
