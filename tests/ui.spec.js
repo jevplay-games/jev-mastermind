@@ -72,3 +72,10 @@ test('during a guess Enter still follows links and opens the rules; in a slot it
   await page.locator('#guessSlots button').first().click();await page.keyboard.type('ABCD');await page.keyboard.press('Enter');
   await expect(page.locator('#humanScore')).toHaveText('1 / 10');
 });
+test('Reports hides the boards, fits a phone, and Play returns to the same match',async({page})=>{
+  await page.goto('/');await expect(page.locator('#guessComposer')).toBeVisible();await page.locator('#guessSlots button').first().click();await page.keyboard.type('ABCD');await page.keyboard.press('Enter');await expect(page.locator('#humanScore')).toHaveText('1 / 10');
+  await page.locator('#nav-reports').click();await expect(page.locator('#humanBoard')).toBeHidden();await expect(page.locator('#page-overview .rp-kpis, #page-overview .rp-empty').first()).toBeVisible();
+  await page.locator('#tab-overview').focus();await page.keyboard.press('ArrowRight');await expect(page.locator('#tab-players')).toBeFocused();await expect(page.locator('#page-players')).toBeVisible();
+  await page.setViewportSize({width:390,height:844});for(const name of ['overview','players','matches','log','game']){await page.locator('#tab-'+name).click();await expect(page.locator('#page-'+name+' h2')).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
+  await page.locator('#bar-play').click();await expect(page.locator('#humanBoard')).toBeVisible();await expect(page.locator('#humanScore')).toHaveText('1 / 10');
+});

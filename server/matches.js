@@ -127,15 +127,18 @@ export async function performAction(id,body,session,db,cfg,env,{fetchImpl=fetch,
     else try{await quota(db,'provider:global',Number(env.MAX_PROVIDER_ATTEMPTS_PER_DAY)||10000,86400000,Date.now(),2);}catch{reason='provider_quota_exhausted';}
   }
   await safeEvent(db,'jev_requested',id,{difficulty:match.difficulty,configId:match.config_id});
+  // The Jev log needs each request's status and time; only those two are kept, never the reply.
+  const attemptLog=[],timedFetch=async(...args)=>{const entry={attempt:attemptLog.length+1,status:null,latencyMs:null},start=performance.now();attemptLog.push(entry);
+    try{const response=await fetchImpl(...args);entry.status=response.status;return response;}finally{entry.latencyMs=Math.round((performance.now()-start)*100)/100;}};
   let decision;
   try {
     decision=await chooseJevAction({state:match.state,config:match.config,
-      apiKey:match.config.selector==='local-selector-v1'?null:env.TYPESAFE_API_KEY,fetchImpl,forceFallbackReason:reason});
+      apiKey:match.config.selector==='local-selector-v1'?null:env.TYPESAFE_API_KEY,fetchImpl:timedFetch,forceFallbackReason:reason});
   } catch(error) {
     // Do not guess if a rules/feature invariant failed. Preserve the lease for safe recovery.
     throw new HttpError(503,'Opponent analysis failed; reload to resume safely.','analysis_failure');
   }
-  decision.decisionRef=randomToken(12);
+  decision.decisionRef=randomToken(12);if(attemptLog.length)decision.attemptLog=attemptLog;
   if(expiredLease){decision.unobservedReservedAttempts=match.pending.reservedAttempts??2;decision.usageComplete=false;}
   const current=await getMatch(db,id);
   check(current.revision===match.revision&&current.pending?.leaseId===leaseId&&current.phase==='jev_break',409,'Opponent response is stale.','stale_revision');

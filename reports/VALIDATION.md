@@ -67,3 +67,21 @@ npm start
 ```
 
 See `docs/TESTING.md` for live opt-in spending controls and normal browser tests. The sample game was scripted with the reference codebreaker against the local deterministic opponent; it is neither a human experiment nor a live JEV session.
+
+## Play and Reports views, Jev log and Jagged files (2026-12-22)
+
+`npm test`: **139 passed; 0 failed** (`native-tests.tap`), 13 of them new in `tests/reports.test.mjs`. `npm run test:exhaustive` passed. A benchmark smoke run on 16 secrets finished, and the files behind the stored benchmark's source hashes are unchanged. The new tests run the real Worker handler, a SQLite database and the real page scripts on a small stand-in page, with a mocked TypeSafe provider. They cover:
+
+- the owner's record, filters, and paging past 500 matches without a gap;
+- named players in shared scopes and on the leaderboard with no match, turn, account or place id, and refusal without fresh Discord context;
+- 404 for another player's log or file, 403 for a bad CSRF token, and 409 while a match is in progress;
+- the exact fields of a Jagged file, made from a record seeded with private ids, a key, provider dumps and free text;
+- refusal for local, forced and fallback moves and for codes that are not legal;
+- turns stored before newer fields existed, and rows the pre-rename server wrote;
+- opening Reports, inspecting a turn, reviewing a file, and returning to the same match and half-typed guess.
+
+All page scripts together are 43,436 gzip-estimated bytes and the game styles 8,818. The Reports scripts load only when Reports is opened.
+
+Not checked here: layout in a real browser at any width, a screen reader, live TypeSafe or Discord traffic, Cloudflare Workers and D1. `tests/ui.spec.js` has a new test for the two views, but it was not run because the browser download was refused.
+
+Follow-up: rows from an allowed scope used to stay visible after the next scope was refused. Changing scope or a filter clears every section at once, a refused scope leaves no earlier rows behind, and a late answer to an earlier request is dropped. The leaderboard does the same. The regression test in `tests/reports.test.mjs` fails on the earlier code.
