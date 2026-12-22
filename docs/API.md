@@ -17,7 +17,10 @@ All endpoints are same-origin. Browser writes require `Content-Type: application
 | GET `/api/matches/:id/replay` | Owner; terminal match | Compact replay including reveals, never official import |
 | GET `/api/matches/:id/analytics` | Owner; terminal match | Selected-guess-only report; `?format=csv` for played-move CSV |
 | GET `/api/analytics/me` | Session | Own retained totals/groups/streaks/90-day series/history |
-| GET `/api/leaderboards` | World public; contextual proof for community | Top 50, established/provisional records |
+| GET `/api/reports` | Session; scope (`me`, `world`, `server`, `channel`) and optional difficulty, result, from, to; own scope adds mode, source, place, before; shared scopes add player | Report tables with coverage; see [REPORTS.md](REPORTS.md) |
+| GET `/api/reports/matches/:id/log` | Owner; terminal match | Every opponent turn, rebuilt from stored data; missing fields are named |
+| POST `/api/reports/matches/:id/evidence` | Owner + CSRF; `{turn,expectedActionId,reason}`; terminal match, turn chosen by Jev | One sanitized Jagged file; nothing is stored or sent |
+| GET `/api/leaderboards` | World public; contextual proof for community | Top 50, established/provisional records; `isYou` instead of any account id |
 | GET `/api/analytics/overview` | Same scope authorization | Cohort totals and bounded distributions |
 | GET `/api/admin/analytics` | Operator bearer token | Events and bounded decision distributions; `?days=1..30` |
 

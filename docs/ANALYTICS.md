@@ -96,7 +96,7 @@ The match envelope records analytics/rules/config versions, difficulty, phase, r
 
 ## 6. Jev audit and reliability
 
-Each decision audit records the selected ID, source, reason when applicable, candidate IDs, offered count, evaluated count, consistent-secret count, selected features, request byte length, request hash, exact model/prompt/policy versions, local decision reference, decision wall time, actual observed HTTP attempts, invalid-response count, error reason codes, confidence, selected probability, probability map, and observed token usage.
+Each decision audit records the selected ID, source, reason when applicable, candidate IDs, offered count, evaluated count, consistent-secret count, selected features, request byte length, request hash, exact model/prompt/policy versions, local decision reference, decision wall time, actual observed HTTP attempts, invalid-response count, error reason codes, confidence, selected probability, probability map, and observed token usage. `attemptLog` adds the HTTP status and time of each request; audits stored before it lack the field.
 
 Sources must not be conflated:
 
@@ -136,6 +136,8 @@ World, Server, and Channel each use one immutable opponent configuration and dif
 The leader metric is match points percentage. Tie-breaks: fewer average penalized human guesses, then more matches. Equal substantive metrics share a `DENSE_RANK`; account ID supplies stable display order without breaking that shared rank. Fewer than 10 ranked matches is provisional and receives no established rank. Queries return the top 50.
 
 Community totals count all retained eligible records in the cohort. Detailed distributions use at most the latest 5,000 and explicitly return coverage and a partial flag. Cost 11 is failure/forfeit; absent Jev cost on forfeit is excluded from that distribution, not fabricated as 11.
+
+The Reports view adds world, server, channel and named-player summaries, an owner-only turn log and Jagged evidence files. Their scopes, denominators and exact fields are in [REPORTS.md](REPORTS.md).
 
 ## 10. Operations, privacy, and retention
 

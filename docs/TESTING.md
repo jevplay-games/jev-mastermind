@@ -14,6 +14,8 @@ The native suite uses actual SQLite persistence, actual Web Crypto hashes/signat
 
 `test:exhaustive` checks all 1,679,616 ordered secret/guess pairs against an independent algorithm which consumes unmatched symbols. It also checks the lookup table, symmetry, exact-match constraints and impossible feedback, plus all 1,296 ID round trips. This proves those finite feedback properties, not every possible sequence of 20 moves.
 
+`tests/reports.test.mjs` covers Reports: owner-only logs, shared-scope redaction, the evidence allowlist, older records, and the Play/Reports switch on a small stand-in page. It does not check layout.
+
 ## Conventional browser suite
 
 In an environment that permits normal browser navigation:

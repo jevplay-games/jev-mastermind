@@ -31,13 +31,28 @@ async function api(path,{method='GET',body}={}){
   if(!response.ok){const error=new Error(data.error?.message||`Request failed (${response.status}).`);error.status=response.status;error.code=data.error?.code;throw error;}
   return data;
 }
-function showPage(page){
-  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('hidden',p.id!=='page-'+page));
-  document.querySelectorAll('.tab').forEach(b=>{const selected=b.dataset.page===page;b.classList.toggle('active',selected);if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+// Two top-level views. Reports hides the boards but never touches view.match, so Play returns to the same match.
+const SECTIONS=['overview','players','matches','log','game','analysis','record','leaderboards','benchmarks'];
+let reports=null,section='overview';
+function showPage(page,{fresh=false,keepLog=false}={}){
+  const play=page==='play';if(page==='reports')page=section;
+  $('page-play').classList.toggle('hidden',!play);$('view-reports').classList.toggle('hidden',play);
+  for(const place of ['nav','bar'])for(const name of ['play','reports']){const button=$(`${place}-${name}`),on=(name==='play')===play;button.classList.toggle('active',on);if(on)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}
+  if(play)return;
+  section=page;
+  for(const name of SECTIONS){const on=name===page;$('page-'+name).classList.toggle('hidden',!on);$('tab-'+name).setAttribute('aria-selected',String(on));$('tab-'+name).setAttribute('tabindex',on?'0':'-1');}
+  const own=['analysis','record','leaderboards','benchmarks'].includes(page);$('report-controls').classList.toggle('hidden',own);
+  if(!own)return openReport(page,fresh,keepLog).catch(errorNotice);
   if(page==='analysis')ensureAnalysis().catch(errorNotice);
   if(page==='record')loadRecord().catch(errorNotice);
   if(page==='leaderboards')loadLeaders().catch(errorNotice);
   if(page==='benchmarks')loadBenchmarks().catch(errorNotice);
+}
+async function openReport(page,fresh,keepLog){
+  if(!reports){const {startReports}=await import('./report-setup.js');reports??=startReports({api,download,online:()=>!!view.session,open:(next,keep)=>showPage(next,{keepLog:keep})});}
+  if(section!==page)return; // the player moved on while the module loaded
+  if(fresh)reports.state.key=null;
+  await reports.open(page,keepLog);
 }
 function renderEditor(kind){
   const values=kind==='secret'?view.secret:view.guess,slots=$(kind+'Slots'),palette=$(kind+'Palette');slots.replaceChildren();
@@ -341,7 +356,13 @@ async function loadBenchmarks(){
   }catch(e){$('benchmarkCoverage').textContent=e.message;}
 }
 // Native controls, no inline handlers, HTML injection, drag dependency, or third-party UI code.
-document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+for(const place of ['nav','bar']){$(place+'-play').addEventListener('click',()=>showPage('play'));$(place+'-reports').addEventListener('click',()=>showPage('reports',{fresh:true}));}
+for(const name of SECTIONS)$('tab-'+name).addEventListener('click',()=>showPage(name));
+$('report-tabs').addEventListener('keydown',event=>{
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+  const at=SECTIONS.findIndex(name=>$('tab-'+name)===document.activeElement),i=event.key==='Home'?0:event.key==='End'?SECTIONS.length-1:(at+(event.key==='ArrowRight'?1:SECTIONS.length-1))%SECTIONS.length;
+  event.preventDefault();$('tab-'+SECTIONS[i]).focus();showPage(SECTIONS[i]);
+});
 $('difficulty').value=storage.get('difficulty','jev');if(!$('difficulty').value)$('difficulty').value='jev';
 $('difficulty').addEventListener('change',()=>storage.set('difficulty',$('difficulty').value));
 $('showEvidence').checked=storage.get('evidence',true);$('showEvidence').addEventListener('change',()=>{storage.set('evidence',$('showEvidence').checked);renderEvidence();});
