@@ -3,6 +3,7 @@ import { randomCode,randomToken,createCommitments,verifyReplay } from './typecra
 import { buildCandidates,selectDeterministic } from './typecrack/strategy.js';
 import { csvText } from './typecrack/analytics.js';
 import { outcomeNote,difficultyLabel,resultLabel } from './labels.js';
+import { trackMatch,trackReport,trackExport,loginStarted,loginSettled } from './track.js';
 const $=id=>document.getElementById(id);
 const storage={get(key,fallback=null){try{return JSON.parse(localStorage.getItem('mm:'+key))??fallback;}catch{return fallback;}},set(key,value){try{localStorage.setItem('mm:'+key,JSON.stringify(value));}catch{}}};
 const view={session:null,match:null,practice:null,secret:storage.get('secret',[0,0,2,5]),guess:[null,null,null,null],selected:{secret:0,guess:0},editor:'secret',busy:false,driving:false,
@@ -22,7 +23,7 @@ function table(container,columns,rows,empty='No data yet.'){
 }
 function stat(label,value,note=''){const item=node('div',{class:'stat'});item.append(node('span',{class:'stat-label'},label),node('strong',{class:'stat-value'},value),node('span',{class:'stat-note'},note));return item;}
 function download(name,text,type='application/json'){
-  const url=URL.createObjectURL(new Blob([text],{type})),a=node('a',{href:url,download:name});a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  const url=URL.createObjectURL(new Blob([text],{type})),a=node('a',{href:url,download:name});a.click();trackExport(name);setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 let bearer=null; // set only inside a Discord Activity, where cookies are not sent
 async function api(path,{method='GET',body}={}){
@@ -35,10 +36,11 @@ async function api(path,{method='GET',body}={}){
 const SECTIONS=['overview','players','matches','log','game','analysis','record','leaderboards','benchmarks'];
 let reports=null,section='overview';
 function showPage(page,{fresh=false,keepLog=false}={}){
-  const play=page==='play';if(page==='reports')page=section;
+  const play=page==='play',hidden=$('view-reports').classList.contains('hidden');if(page==='reports')page=section;
   $('page-play').classList.toggle('hidden',!play);$('view-reports').classList.toggle('hidden',play);
   for(const place of ['nav','bar'])for(const name of ['play','reports']){const button=$(`${place}-${name}`),on=(name==='play')===play;button.classList.toggle('active',on);if(on)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}
   if(play)return;
+  if(hidden||section!==page)trackReport(page);
   section=page;
   for(const name of SECTIONS){const on=name===page;$('page-'+name).classList.toggle('hidden',!on);$('tab-'+name).setAttribute('aria-selected',String(on));$('tab-'+name).setAttribute('tabindex',on?'0':'-1');}
   const own=['analysis','record','leaderboards','benchmarks'].includes(page);$('report-controls').classList.toggle('hidden',own);
@@ -107,7 +109,7 @@ function renderEvidence(){
   if(d.source==='fallback')body.append(node('p',{class:'warning tiny'},'A fallback was used. This match is not eligible for official standings.'));
 }
 function render(){
-  const m=view.match,terminal=m&&isTerminal(m);drawBoard('human');drawBoard('jev');renderEditor('secret');renderEditor('guess');renderEvidence();
+  const m=view.match,terminal=m&&isTerminal(m);trackMatch(m,terminal);drawBoard('human');drawBoard('jev');renderEditor('secret');renderEditor('guess');renderEvidence();
   $('setup').classList.toggle('hidden',!!m);$('matchStatus').classList.toggle('hidden',!m);
   $('guessComposer').classList.toggle('hidden',m?.phase!=='human_break');$('jevControls').classList.toggle('hidden',m?.phase!=='jev_break');
   $('resign').classList.toggle('hidden',!m||terminal);$('nextMatch').classList.toggle('hidden',!terminal);$('reviewMatch').classList.toggle('hidden',!terminal);
@@ -135,7 +137,7 @@ async function bootstrap(){
       try{bearer=(await (await import('/activity.js')).signInWithDiscord(api)).token;}
       catch(e){notice('Could not sign in through Discord. '+(e.message||''));}
     }
-    view.session=await api('/me');
+    view.session=await api('/me');loginSettled(Boolean(view.session.user));
     $('identity').textContent=view.session.user?.display_name||'Guest session';
     $('login').classList.toggle('hidden',!!view.session.user);$('login').disabled=!view.session.capabilities.discord;
     $('logout').classList.toggle('hidden',!view.session.user);
@@ -376,7 +378,7 @@ $('nextMatch').addEventListener('click',()=>{view.match=null;view.practice=null;
 $('resign').addEventListener('click',async()=>{if(!confirm('Resign this match? Ranked resignations count as a loss.'))return;try{await sendAction({type:'RESIGN'});}catch(e){errorNotice(e);}});
 $('reviewMatch').addEventListener('click',()=>showPage('analysis'));
 $('retryRequest').addEventListener('click',async()=>{if(!view.pendingRequest)return;try{await sendAction(view.pendingRequest.action,view.pendingRequest);if($('autoJev').checked)driveOpponent();}catch(e){errorNotice(e);}});
-$('login').addEventListener('click',()=>{location.href='/api/auth/discord';});$('logout').addEventListener('click',async()=>{try{await api('/logout',{method:'POST'});storage.set('currentMatchId',null);location.reload();}catch(e){errorNotice(e);}});
+$('login').addEventListener('click',()=>{loginStarted();location.href='/api/auth/discord';});$('logout').addEventListener('click',async()=>{try{await api('/logout',{method:'POST'});storage.set('currentMatchId',null);location.reload();}catch(e){errorNotice(e);}});
 $('analysisActor').addEventListener('change',renderMoves);$('moveDetail').addEventListener('change',renderMoveDetail);
 $('exportAlternatives').addEventListener('click',async()=>{
   if(!view.analysisReplay||!analyzer)return;const button=$('exportAlternatives');button.disabled=true;

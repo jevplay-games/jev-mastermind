@@ -48,12 +48,16 @@ export function config(env,requestOrigin=null) {
 export const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers}});
 // Discord shows an Activity inside its own iframe. Only a page loaded with Discord's frame_id may be framed, and only by Discord.
 export const ACTIVITY_FRAME_ANCESTORS='frame-ancestors https://discord.com https://ptb.discord.com https://canary.discord.com';
-export function secureHeaders(response,{activityFrame=false}={}) {
+// Google Tag Manager and Analytics (public/site-tags.js), for pages outside Discord only. API answers and Activity frames do not get them.
+const TAGS='https://www.googletagmanager.com',ANALYTICS='https://*.google-analytics.com';
+const allowGoogleTags=csp=>csp.replace("script-src 'self'",`$& ${TAGS}`).replace("img-src 'self' data:",`$& ${TAGS} ${ANALYTICS}`).replace("connect-src 'self'",`$& ${TAGS} ${ANALYTICS}`);
+export function secureHeaders(response,{activityFrame=false,page=false}={}) {
   const headers=new Headers(response.headers);
   headers.set('X-Content-Type-Options','nosniff');headers.set('Referrer-Policy','no-referrer');
   headers.set('X-Frame-Options','DENY');headers.set('Permissions-Policy','camera=(), microphone=(), geolocation=()');
   headers.set('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
   if(activityFrame){headers.delete('X-Frame-Options');headers.set('Content-Security-Policy',headers.get('Content-Security-Policy').replace("frame-ancestors 'none'",ACTIVITY_FRAME_ANCESTORS));}
+  else if(page)headers.set('Content-Security-Policy',allowGoogleTags(headers.get('Content-Security-Policy')));
   return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
 }
 export function cookie(req,name) {

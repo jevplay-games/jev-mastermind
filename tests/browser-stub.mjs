@@ -24,7 +24,7 @@ let loads=0;
 /** Opens the page once with the controls index.html ticks or disables. Resolves when `ready($)` is true; fails after 8 s. */
 export async function openPage(t,{fetch,ready,local={},session={}}){
   const elements=new Map(),$=id=>{if(!elements.has(id))elements.set(id,new Node());return elements.get(id);};
-  $('autoJev').checked=true;$('ranked').disabled=true;for(const id of ['guessComposer','jevControls','matchStatus'])$(id).className='hidden';
+  $('autoJev').checked=true;$('ranked').disabled=true;for(const id of ['guessComposer','jevControls','matchStatus','view-reports'])$(id).className='hidden';
   const globals={Node,localStorage:memory(local),sessionStorage:memory(session),location:{href:'http://127.0.0.1:8787/',pathname:'/'},history:{replaceState(){}},fetch,
     document:{getElementById:$,createElement:tag=>new Node(tag),createElementNS:(_,tag)=>new Node(tag),createTextNode:text=>Object.assign(new Node('#text'),{textContent:text}),querySelector:$,querySelectorAll:()=>[],addEventListener(){}}};
   const before=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));

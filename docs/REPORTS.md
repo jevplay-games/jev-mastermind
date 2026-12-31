@@ -1,6 +1,6 @@
 # Reports, the Jev log and Jagged files
 
-Reports reads what matches already store. It adds no table, column, model call or tracking, and it never changes a match.
+Reports reads what matches already store. It adds no table, column or model call, and it never changes a match. On the live site Google Analytics counts which sections are opened and which file types are exported, never their contents ([event plan](GOOGLE-ANALYTICS.md)).
 
 ## Who can see what
 
