@@ -5,6 +5,7 @@ import {activityConfig,createActivitySession} from './activity.js';
 import {createMatch,performAction,publicMatch,assertOwner,expireMatch,maintenance} from './matches.js';
 import {getMatch,run,quota,event} from './db.js';
 import {leaderboard,profileAnalytics,communityAnalytics,operationalAnalytics} from './analytics.js';
+import {report,matchLog,evidence} from './reports.js';
 import {makeReplay,isTerminal,GAME_ID} from '../public/typecrack/rules.js';
 import {analyzeMatch,csvText} from '../public/typecrack/analytics.js';
 export async function handle(request,env,ctx={},fetchImpl=fetch) {
@@ -14,7 +15,7 @@ export async function handle(request,env,ctx={},fetchImpl=fetch) {
     check(url.origin===cfg.origin,421,'Request origin does not match APP_ORIGIN.');
     // Launch links and bookmarks from before the rename (GET/HEAD only; other methods fall through as before). The query (launch ticket) is preserved.
     if(path==='/play/mastermind'&&(request.method==='GET'||request.method==='HEAD'))return secureHeaders(new Response(null,{status:301,headers:{Location:'/play/typecrack'+url.search}}));
-    if(!path.startsWith('/api/'))return secureHeaders(await env.ASSETS.fetch(request),{activityFrame:url.searchParams.has('frame_id')});
+    if(!path.startsWith('/api/'))return secureHeaders(await env.ASSETS.fetch(request),{activityFrame:url.searchParams.has('frame_id'),page:true});
     if(path==='/api/health'&&request.method==='GET')return secureHeaders(json({ok:true,game:GAME_ID,rulesVersion:'mm-4x6-10-v1'}));
     check(db,503,'Database is not configured.');
     if(path==='/api/discord/interactions'&&request.method==='POST')return secureHeaders(await handleInteraction(request,db,cfg,env));
@@ -43,6 +44,10 @@ export async function handle(request,env,ctx={},fetchImpl=fetch) {
       const body=await readJson(request);onlyKeys(body,['ticket']);return secureHeaders(json({context:await redeemContext(body.ticket,session,db)}));
     }
     if(path==='/api/analytics/me'&&request.method==='GET')return secureHeaders(json(await profileAnalytics(url,session,db)));
+    if(path==='/api/reports'&&request.method==='GET')return secureHeaders(json(await report(url,session,db,env)));
+    const logged=path.match(/^\/api\/reports\/matches\/([a-f0-9-]{36})\/(log|evidence)$/);
+    if(logged&&logged[2]==='log'&&request.method==='GET')return secureHeaders(json(await matchLog(logged[1],session,db)));
+    if(logged&&logged[2]==='evidence'&&request.method==='POST')return secureHeaders(json(await evidence(logged[1],await readJson(request),session,db)));
     if(path==='/api/matches'&&request.method==='POST')return secureHeaders(json(publicMatch(await createMatch(await readJson(request),session,db,cfg,env)),201));
     const route=path.match(/^\/api\/matches\/([a-f0-9-]{36})(?:\/(actions|replay|analytics))?$/);
     if(route){

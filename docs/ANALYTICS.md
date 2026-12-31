@@ -96,7 +96,7 @@ The match envelope records analytics/rules/config versions, difficulty, phase, r
 
 ## 6. Jev audit and reliability
 
-Each decision audit records the selected ID, source, reason when applicable, candidate IDs, offered count, evaluated count, consistent-secret count, selected features, request byte length, request hash, exact model/prompt/policy versions, local decision reference, decision wall time, actual observed HTTP attempts, invalid-response count, error reason codes, confidence, selected probability, probability map, and observed token usage.
+Each decision audit records the selected ID, source, reason when applicable, candidate IDs, offered count, evaluated count, consistent-secret count, selected features, request byte length, request hash, exact model/prompt/policy versions, local decision reference, decision wall time, actual observed HTTP attempts, invalid-response count, error reason codes, confidence, selected probability, probability map, and observed token usage. `attemptLog` adds the HTTP status and time of each request; audits stored before it lack the field.
 
 Sources must not be conflated:
 
@@ -137,10 +137,12 @@ The leader metric is match points percentage. Tie-breaks: fewer average penalize
 
 Community totals count all retained eligible records in the cohort. Detailed distributions use at most the latest 5,000 and explicitly return coverage and a partial flag. Cost 11 is failure/forfeit; absent Jev cost on forfeit is excluded from that distribution, not fabricated as 11.
 
+The Reports view adds world, server, channel and named-player summaries, an owner-only turn log and Jagged evidence files. Their scopes, denominators and exact fields are in [REPORTS.md](REPORTS.md).
+
 ## 10. Operations, privacy, and retention
 
 Allowlisted events record match start/action/decision/completion, verification, exports, launch/context/auth flow outcomes, and rejected requests. Secrets, salts, raw request bodies, OAuth tokens, raw IP addresses, email, and display names are excluded from event metadata. The operational endpoint requires a separate administrator bearer secret, never exposed in the browser.
 
 Events are retained for 30 days and written best-effort. Official result totals query authoritative matches, not event counts. The admin report's audit sample is bounded to 20,000 decisions and labels truncation. API abuse counters use daily salted IP-derived buckets rather than raw IP storage and persist atomically across Worker isolates.
 
-No third-party analytics SDK, pixel, advertising identifier, session recording, or hidden chain-of-thought collector is present. Raw completed replays expose their two selected codes by design and should be shared deliberately. Signed-in retention and deletion policy must be published by the operator before public release.
+The live site also loads Google Analytics through Google Tag Manager, without advertising features and never inside Discord; [Google Analytics](GOOGLE-ANALYTICS.md) lists everything it is sent. No advertising identifier, session recording, or hidden chain-of-thought collector is present. Raw completed replays expose their two selected codes by design and should be shared deliberately. Signed-in retention and deletion policy must be published by the operator before public release.

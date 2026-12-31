@@ -39,7 +39,9 @@ Jev is an external decision source, not trusted database authority. Only a valid
 - Compare-and-swap revisions and durable AI leases prevent duplicate or stale updates. Resignation invalidates a pending AI response. Identical HTTP retries do not consume additional turns.
 - Persistent quota reservations constrain starts and model spending across concurrent Worker isolates. Logs use an explicit allowlist with no raw IP/credential/secret capture.
 - Replay verification reconstructs outcome and costs from accepted actions and checks the original commitments before finalization. Fallback/local matches cannot rank.
-- CSP limits scripts/styles/connect/workers to self, with separate image allowance; frame embedding and referrers are restricted. Headers are tested; a real deployed browser pass is still required.
+- CSP limits scripts/styles/connect/workers to self, with separate image allowance. Pages outside Discord may also reach Google Tag Manager and Google Analytics ([Google Analytics](GOOGLE-ANALYTICS.md)); frame embedding and referrers are restricted. Headers are tested; a real deployed browser pass is still required.
+
+- Reports turn logs and evidence files are owner-checked on the server and stay closed until the match ends. Shared scopes and leaderboards return no account, match or place id. An evidence file is built from named fields and then checked against the match's private values. `tests/reports.test.mjs` covers each of these with records that hold private ids, keys and provider dumps.
 
 ## What is not proved or prevented
 

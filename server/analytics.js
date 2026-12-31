@@ -33,7 +33,7 @@ export async function leaderboard(url,session,db,cfg) {
   ) SELECT *,1 AS established FROM established
     UNION ALL SELECT *,NULL AS rank,0 AS established FROM stats WHERE games<10
     ORDER BY established DESC,match_points_percentage DESC,average_penalized_guesses ASC,games DESC,discord_user_id ASC LIMIT 50`,...filter.args);
-  return {scope:filter.scope,difficulty:filter.difficulty,configId:filter.configId,minimumEstablishedGames:10,limit:50,rows};
+  return {scope:filter.scope,difficulty:filter.difficulty,configId:filter.configId,minimumEstablishedGames:10,limit:50,rows:rows.map(({discord_user_id,...row})=>({...row,isYou:!!session?.discord_user_id&&discord_user_id===session.discord_user_id}))};
 }
 export async function profileAnalytics(url,session,db) {
   const own='(owner_key=? OR discord_user_id=?)',args=[session.owner_key,session.discord_user_id];

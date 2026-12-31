@@ -3,6 +3,7 @@ import { randomCode,randomToken,createCommitments,verifyReplay } from './typecra
 import { buildCandidates,selectDeterministic } from './typecrack/strategy.js';
 import { csvText } from './typecrack/analytics.js';
 import { outcomeNote,difficultyLabel,resultLabel } from './labels.js';
+import { trackMatch,trackReport,trackExport,loginStarted,loginSettled } from './track.js';
 const $=id=>document.getElementById(id);
 const storage={get(key,fallback=null){try{return JSON.parse(localStorage.getItem('mm:'+key))??fallback;}catch{return fallback;}},set(key,value){try{localStorage.setItem('mm:'+key,JSON.stringify(value));}catch{}}};
 const view={session:null,match:null,practice:null,secret:storage.get('secret',[0,0,2,5]),guess:[null,null,null,null],selected:{secret:0,guess:0},editor:'secret',busy:false,driving:false,
@@ -22,7 +23,7 @@ function table(container,columns,rows,empty='No data yet.'){
 }
 function stat(label,value,note=''){const item=node('div',{class:'stat'});item.append(node('span',{class:'stat-label'},label),node('strong',{class:'stat-value'},value),node('span',{class:'stat-note'},note));return item;}
 function download(name,text,type='application/json'){
-  const url=URL.createObjectURL(new Blob([text],{type})),a=node('a',{href:url,download:name});a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  const url=URL.createObjectURL(new Blob([text],{type})),a=node('a',{href:url,download:name});a.click();trackExport(name);setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 let bearer=null; // set only inside a Discord Activity, where cookies are not sent
 async function api(path,{method='GET',body}={}){
@@ -31,13 +32,29 @@ async function api(path,{method='GET',body}={}){
   if(!response.ok){const error=new Error(data.error?.message||`Request failed (${response.status}).`);error.status=response.status;error.code=data.error?.code;throw error;}
   return data;
 }
-function showPage(page){
-  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('hidden',p.id!=='page-'+page));
-  document.querySelectorAll('.tab').forEach(b=>{const selected=b.dataset.page===page;b.classList.toggle('active',selected);if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+// Two top-level views. Reports hides the boards but never touches view.match, so Play returns to the same match.
+const SECTIONS=['overview','players','matches','log','game','analysis','record','leaderboards','benchmarks'];
+let reports=null,section='overview';
+function showPage(page,{fresh=false,keepLog=false}={}){
+  const play=page==='play',hidden=$('view-reports').classList.contains('hidden');if(page==='reports')page=section;
+  $('page-play').classList.toggle('hidden',!play);$('view-reports').classList.toggle('hidden',play);
+  for(const place of ['nav','bar'])for(const name of ['play','reports']){const button=$(`${place}-${name}`),on=(name==='play')===play;button.classList.toggle('active',on);if(on)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}
+  if(play)return;
+  if(hidden||section!==page)trackReport(page);
+  section=page;
+  for(const name of SECTIONS){const on=name===page;$('page-'+name).classList.toggle('hidden',!on);$('tab-'+name).setAttribute('aria-selected',String(on));$('tab-'+name).setAttribute('tabindex',on?'0':'-1');}
+  const own=['analysis','record','leaderboards','benchmarks'].includes(page);$('report-controls').classList.toggle('hidden',own);
+  if(!own)return openReport(page,fresh,keepLog).catch(errorNotice);
   if(page==='analysis')ensureAnalysis().catch(errorNotice);
   if(page==='record')loadRecord().catch(errorNotice);
   if(page==='leaderboards')loadLeaders().catch(errorNotice);
   if(page==='benchmarks')loadBenchmarks().catch(errorNotice);
+}
+async function openReport(page,fresh,keepLog){
+  if(!reports){const {startReports}=await import('./report-setup.js');reports??=startReports({api,download,online:()=>!!view.session,open:(next,keep)=>showPage(next,{keepLog:keep})});}
+  if(section!==page)return; // the player moved on while the module loaded
+  if(fresh)reports.state.key=null;
+  await reports.open(page,keepLog);
 }
 function renderEditor(kind){
   const values=kind==='secret'?view.secret:view.guess,slots=$(kind+'Slots'),palette=$(kind+'Palette');slots.replaceChildren();
@@ -92,7 +109,7 @@ function renderEvidence(){
   if(d.source==='fallback')body.append(node('p',{class:'warning tiny'},'A fallback was used. This match is not eligible for official standings.'));
 }
 function render(){
-  const m=view.match,terminal=m&&isTerminal(m);drawBoard('human');drawBoard('jev');renderEditor('secret');renderEditor('guess');renderEvidence();
+  const m=view.match,terminal=m&&isTerminal(m);trackMatch(m,terminal);drawBoard('human');drawBoard('jev');renderEditor('secret');renderEditor('guess');renderEvidence();
   $('setup').classList.toggle('hidden',!!m);$('matchStatus').classList.toggle('hidden',!m);
   $('guessComposer').classList.toggle('hidden',m?.phase!=='human_break');$('jevControls').classList.toggle('hidden',m?.phase!=='jev_break');
   $('resign').classList.toggle('hidden',!m||terminal);$('nextMatch').classList.toggle('hidden',!terminal);$('reviewMatch').classList.toggle('hidden',!terminal);
@@ -120,7 +137,7 @@ async function bootstrap(){
       try{bearer=(await (await import('/activity.js')).signInWithDiscord(api)).token;}
       catch(e){notice('Could not sign in through Discord. '+(e.message||''));}
     }
-    view.session=await api('/me');
+    view.session=await api('/me');loginSettled(Boolean(view.session.user));
     $('identity').textContent=view.session.user?.display_name||'Guest session';
     $('login').classList.toggle('hidden',!!view.session.user);$('login').disabled=!view.session.capabilities.discord;
     $('logout').classList.toggle('hidden',!view.session.user);
@@ -128,25 +145,37 @@ async function bootstrap(){
     const ticket=sessionStorage.getItem('mm:launch');
     if(ticket&&view.session.user){try{const result=await api('/context/redeem',{method:'POST',body:{ticket}});view.session.context=result.context;notice('Discord channel and server context verified.');sessionStorage.removeItem('mm:launch');}catch(e){sessionStorage.removeItem('mm:launch');errorNotice(e);}}
     else notice(ticket?'Sign in with the Discord account that launched this game to verify channel context.':view.session.mode+'. '+(view.session.capabilities.discord?'':'Discord sign-in is not configured on this server.'));
-    const currentId=storage.get('currentMatchId'),resume=view.session.activeMatches[0]?.id||currentId;
-    if(resume)try{await loadMatch(resume);}catch{storage.set('currentMatchId',null);}
+    const active=view.session.activeMatches[0]?.id,resume=active||storage.get('currentMatchId');
+    if(resume)try{await loadMatch(resume);}catch(e){
+      // Starting anything here would open a second match beside one that still exists.
+      if(active&&e.status!==404){notice('Your match in progress could not be loaded. Reload to resume it.',true);render();return;}
+      storage.set('currentMatchId',null);
+    }
     render();
   }catch(error){notice('The server is unavailable. Browser practice works locally and never submits official scores.',true);render();}
   await autoStart();
 }
 /* Auto-start: the board is playable as soon as the page is, with no click.
-   It returns early once any match is loaded, because bootstrap() has just
-   rejoined an active match (or the last stored one) -- so a reload resumes
-   rather than opening a second match beside it.
+   A match in progress, which bootstrap() has just rejoined, is resumed instead,
+   including an opponent leg that was still advancing automatically. A stored match
+   that has finished or expired does not hold the board: a new one starts, and the
+   old one stays in My record.
    The human's own code is required to start; view.secret is always a complete
    code (stored, or the [0,0,2,5] default), and the player can still change it
-   and start again. Ranked follows the checkbox's own gate (signed in AND ranked
-   capability). With no session at all this starts browser practice, which
-   labels its opponent "not Jev". */
+   and start again. It never ticks Ranked: an unfinished ranked match expires into
+   a loss, so ranked play starts only from the player's own Start click.
+   Browser practice, which labels its opponent "not Jev", is the fallback when
+   there is no session or the server refuses to open a match. A failure that may
+   have created one (no answer, or a 5xx) is left for the player to check. */
 async function autoStart(){
-  if(view.busy||view.match)return;
-  if(!$('ranked').disabled)$('ranked').checked=true;
-  await startMatch(!view.session);
+  if(view.busy)return;
+  if(view.match&&!isTerminal(view.match)){if($('autoJev').checked)await driveOpponent();return;}
+  view.match=null;
+  if(!view.session)return startMatch(true);
+  const failure=await startMatch(false);
+  if(!failure)return;
+  if(!(failure.status<500)){notice('The match may have started, but the server did not confirm it. Reload to check.',true);return;}
+  await startMatch(true);notice('The server could not start a match. '+$('notice').textContent+' Reload to try again.');
 }
 async function startMatch(browserOnly=false){
   view.busy=true;render();
@@ -163,7 +192,7 @@ async function startMatch(browserOnly=false){
       storage.set('currentMatchId',view.match.matchId);notice(view.match.opponent+'. Codes are locked.');
     }
     view.editor='guess';
-  }catch(error){errorNotice(error);}finally{view.busy=false;render();}
+  }catch(error){errorNotice(error);return error;}finally{view.busy=false;render();}
 }
 function setPracticeView(){
   const p=view.practice;view.match={...structuredClone(p.state),yourCode:[...p.secrets.targetForJev],opponent:'Local deterministic opponent — not Jev',ranked:false,eligible:false,verified:false,evidence:p.audit.at(-1),decisions:p.audit,timings:p.timings,
@@ -311,15 +340,18 @@ async function loadRecord(append=false){
     {label:'Ranked',render:r=>r.eligible&&r.verified_at?'Yes':'No'},{label:'Open',render:r=>{const b=node('button',{},'Review');b.addEventListener('click',async()=>{try{await loadMatch(r.id);showPage(isTerminal(view.match)?'analysis':'play');}catch(e){errorNotice(e);}});return b;}}],view.recordRows);
   $('moreHistory').classList.toggle('hidden',!data.nextCursor);
 }
+let leaderTicket=0;
 async function loadLeaders(){
+  // Rows from one scope never stay on screen under another, and a late answer is dropped.
+  const mine=++leaderTicket;$('leaderTable').replaceChildren();$('communityStats').replaceChildren();$('leaderConfig').textContent=$('communityCoverage').textContent='';
   const q=new URLSearchParams({scope:$('leaderScope').value,difficulty:$('leaderDifficulty').value});
   try{
-    const data=await api('/leaderboards?'+q);$('leaderConfig').textContent=`${data.scope.toUpperCase()} · ${data.configId} · top ${data.limit}; provisional below ${data.minimumEstablishedGames} games`;
+    const data=await api('/leaderboards?'+q);if(mine!==leaderTicket)return;$('leaderConfig').textContent=`${data.scope.toUpperCase()} · ${data.configId} · top ${data.limit}; provisional below ${data.minimumEstablishedGames} games`;
     table('leaderTable',[{label:'Rank',render:r=>r.established?r.rank:'Provisional'},{label:'Player',key:'display_name'},{label:'Match points',render:r=>pct(r.match_points_percentage)},
       {label:'W / L / D',render:r=>`${r.wins} / ${r.losses} / ${r.draws}`},{label:'Games',key:'games'},{label:'Forfeits',key:'forfeits'},{label:'Avg guess cost',render:r=>fmt(r.average_penalized_guesses)}],data.rows,'No eligible results for this scope and configuration.');
-    const c=await api('/analytics/overview?'+q);table('communityStats',[{label:'Guess cost',key:'guesses'},{label:'Human games',key:'human'},{label:'Opponent games',key:'jev'}],c.histogram);
+    const c=await api('/analytics/overview?'+q);if(mine!==leaderTicket)return;table('communityStats',[{label:'Guess cost',key:'guesses'},{label:'Human games',key:'human'},{label:'Opponent games',key:'jev'}],c.histogram);
     $('communityCoverage').textContent=`${c.distributionCoverage.definition}; ${fmt(c.distributionCoverage.matches,0)} results in the distribution. ${c.notes}`;
-  }catch(e){$('leaderTable').replaceChildren(node('p',{class:'muted'},e.message));$('communityStats').replaceChildren();$('communityCoverage').textContent='';throw e;}
+  }catch(e){if(mine!==leaderTicket)return;$('leaderTable').replaceChildren(node('p',{class:'muted'},e.message));$('communityStats').replaceChildren();$('communityCoverage').textContent='';throw e;}
 }
 async function loadBenchmarks(){
   try{const response=await fetch('/benchmark-summary.json',{cache:'no-store'});if(!response.ok)throw new Error('No packaged benchmark summary is available. Run npm run bench:exhaustive.');const data=await response.json();
@@ -329,7 +361,13 @@ async function loadBenchmarks(){
   }catch(e){$('benchmarkCoverage').textContent=e.message;}
 }
 // Native controls, no inline handlers, HTML injection, drag dependency, or third-party UI code.
-document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+for(const place of ['nav','bar']){$(place+'-play').addEventListener('click',()=>showPage('play'));$(place+'-reports').addEventListener('click',()=>showPage('reports',{fresh:true}));}
+for(const name of SECTIONS)$('tab-'+name).addEventListener('click',()=>showPage(name));
+$('report-tabs').addEventListener('keydown',event=>{
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+  const at=SECTIONS.findIndex(name=>$('tab-'+name)===document.activeElement),i=event.key==='Home'?0:event.key==='End'?SECTIONS.length-1:(at+(event.key==='ArrowRight'?1:SECTIONS.length-1))%SECTIONS.length;
+  event.preventDefault();$('tab-'+SECTIONS[i]).focus();showPage(SECTIONS[i]);
+});
 $('difficulty').value=storage.get('difficulty','jev');if(!$('difficulty').value)$('difficulty').value='jev';
 $('difficulty').addEventListener('change',()=>storage.set('difficulty',$('difficulty').value));
 $('showEvidence').checked=storage.get('evidence',true);$('showEvidence').addEventListener('change',()=>{storage.set('evidence',$('showEvidence').checked);renderEvidence();});
@@ -340,7 +378,7 @@ $('nextMatch').addEventListener('click',()=>{view.match=null;view.practice=null;
 $('resign').addEventListener('click',async()=>{if(!confirm('Resign this match? Ranked resignations count as a loss.'))return;try{await sendAction({type:'RESIGN'});}catch(e){errorNotice(e);}});
 $('reviewMatch').addEventListener('click',()=>showPage('analysis'));
 $('retryRequest').addEventListener('click',async()=>{if(!view.pendingRequest)return;try{await sendAction(view.pendingRequest.action,view.pendingRequest);if($('autoJev').checked)driveOpponent();}catch(e){errorNotice(e);}});
-$('login').addEventListener('click',()=>{location.href='/api/auth/discord';});$('logout').addEventListener('click',async()=>{try{await api('/logout',{method:'POST'});storage.set('currentMatchId',null);location.reload();}catch(e){errorNotice(e);}});
+$('login').addEventListener('click',()=>{loginStarted();location.href='/api/auth/discord';});$('logout').addEventListener('click',async()=>{try{await api('/logout',{method:'POST'});storage.set('currentMatchId',null);location.reload();}catch(e){errorNotice(e);}});
 $('analysisActor').addEventListener('change',renderMoves);$('moveDetail').addEventListener('change',renderMoveDetail);
 $('exportAlternatives').addEventListener('click',async()=>{
   if(!view.analysisReplay||!analyzer)return;const button=$('exportAlternatives');button.disabled=true;
@@ -358,6 +396,7 @@ $('importReplay').addEventListener('change',async event=>{
   }catch(e){$('replayVerification').textContent='Verification failed: '+e.message;}
 });
 $('refreshRecord').addEventListener('click',()=>loadRecord().catch(errorNotice));$('moreHistory').addEventListener('click',()=>loadRecord(true).catch(errorNotice));
+for(const id of ['leaderScope','leaderDifficulty'])$(id).addEventListener('change',()=>loadLeaders().catch(errorNotice));
 $('refreshLeaders').addEventListener('click',()=>loadLeaders().catch(errorNotice));
 $('exportRecord').addEventListener('click',async()=>{
   try{let data=await api('/analytics/me'),rows=[...data.recent],cursor=data.nextCursor;while(cursor){const page=await api('/analytics/me?before='+encodeURIComponent(cursor));rows.push(...page.recent);cursor=page.nextCursor;}
