@@ -3,8 +3,8 @@
   "javascript": [
     {
       "path": "public/game.js",
-      "bytes": 39065,
-      "gzipBytes": 12665
+      "bytes": 42261,
+      "gzipBytes": 13680
     },
     {
       "path": "public/labels.js",
@@ -35,15 +35,40 @@
       "path": "public/typecrack/strategy.js",
       "bytes": 11666,
       "gzipBytes": 3206
+    },
+    {
+      "path": "public/reports.js",
+      "bytes": 25444,
+      "gzipBytes": 9019
+    },
+    {
+      "path": "public/report-setup.js",
+      "bytes": 1896,
+      "gzipBytes": 956
+    },
+    {
+      "path": "public/typecrack/reports.js",
+      "bytes": 9969,
+      "gzipBytes": 3872
+    },
+    {
+      "path": "public/typecrack/report-kit.js",
+      "bytes": 11863,
+      "gzipBytes": 4103
     }
   ],
   "css": [
     {
       "path": "public/game.css",
-      "bytes": 31941,
-      "gzipBytes": 7364
+      "bytes": 33042,
+      "gzipBytes": 7591
+    },
+    {
+      "path": "public/reports.css",
+      "bytes": 4045,
+      "gzipBytes": 1227
     }
   ],
-  "javascriptGzipTotal": 24471,
-  "cssGzipTotal": 7364
+  "javascriptGzipTotal": 43436,
+  "cssGzipTotal": 8818
 }

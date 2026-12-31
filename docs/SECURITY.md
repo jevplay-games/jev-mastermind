@@ -41,6 +41,8 @@ Jev is an external decision source, not trusted database authority. Only a valid
 - Replay verification reconstructs outcome and costs from accepted actions and checks the original commitments before finalization. Fallback/local matches cannot rank.
 - CSP limits scripts/styles/connect/workers to self, with separate image allowance; frame embedding and referrers are restricted. Headers are tested; a real deployed browser pass is still required.
 
+- Reports turn logs and evidence files are owner-checked on the server and stay closed until the match ends. Shared scopes and leaderboards return no account, match or place id. An evidence file is built from named fields and then checked against the match's private values. `tests/reports.test.mjs` covers each of these with records that hold private ids, keys and provider dumps.
+
 ## What is not proved or prevented
 
 External human solver assistance, multi-account farming, account sharing, compromised infrastructure, a malicious administrator changing authoritative data, fresh remote-model determinism, and immediate Discord membership revocation are not solved by these controls. A replay's internal validity does not prove official server provenance, and no imported replay can update rankings.

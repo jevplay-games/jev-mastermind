@@ -5,6 +5,7 @@ import {activityConfig,createActivitySession} from './activity.js';
 import {createMatch,performAction,publicMatch,assertOwner,expireMatch,maintenance} from './matches.js';
 import {getMatch,run,quota,event} from './db.js';
 import {leaderboard,profileAnalytics,communityAnalytics,operationalAnalytics} from './analytics.js';
+import {report,matchLog,evidence} from './reports.js';
 import {makeReplay,isTerminal,GAME_ID} from '../public/typecrack/rules.js';
 import {analyzeMatch,csvText} from '../public/typecrack/analytics.js';
 export async function handle(request,env,ctx={},fetchImpl=fetch) {
@@ -43,6 +44,10 @@ export async function handle(request,env,ctx={},fetchImpl=fetch) {
       const body=await readJson(request);onlyKeys(body,['ticket']);return secureHeaders(json({context:await redeemContext(body.ticket,session,db)}));
     }
     if(path==='/api/analytics/me'&&request.method==='GET')return secureHeaders(json(await profileAnalytics(url,session,db)));
+    if(path==='/api/reports'&&request.method==='GET')return secureHeaders(json(await report(url,session,db,env)));
+    const logged=path.match(/^\/api\/reports\/matches\/([a-f0-9-]{36})\/(log|evidence)$/);
+    if(logged&&logged[2]==='log'&&request.method==='GET')return secureHeaders(json(await matchLog(logged[1],session,db)));
+    if(logged&&logged[2]==='evidence'&&request.method==='POST')return secureHeaders(json(await evidence(logged[1],await readJson(request),session,db)));
     if(path==='/api/matches'&&request.method==='POST')return secureHeaders(json(publicMatch(await createMatch(await readJson(request),session,db,cfg,env)),201));
     const route=path.match(/^\/api\/matches\/([a-f0-9-]{36})(?:\/(actions|replay|analytics))?$/);
     if(route){
